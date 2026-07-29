@@ -1,1 +1,21 @@
-/* placeholder */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply font-body text-ink;
+  }
+}
+
+@layer utilities {
+  .bg-ledger {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 33px,
+      #dcd5c3 33px,
+      #dcd5c3 34px
+    );
+  }
+}
