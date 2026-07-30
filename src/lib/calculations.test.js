@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   socialInsurance,
   employmentIncomeDeduction,
+  nationalBasicDeduction,
+  residentBasicDeduction,
 } from './calculations';
 
 describe('socialInsurance', () => {
@@ -51,5 +53,43 @@ describe('employmentIncomeDeduction', () => {
   it('caps at 1,950,000 for gross ≥ 8,500,001', () => {
     expect(employmentIncomeDeduction(10_000_000)).toBe(1_950_000);
     expect(employmentIncomeDeduction(8_500_001)).toBe(1_950_000);
+  });
+});
+
+describe('nationalBasicDeduction', () => {
+  it('returns 480,000 for net income ≤ 24,000,000', () => {
+    expect(nationalBasicDeduction(4_360_000)).toBe(480_000);
+    expect(nationalBasicDeduction(24_000_000)).toBe(480_000);
+  });
+
+  it('returns 320,000 for 24,000,001–24,500,000', () => {
+    expect(nationalBasicDeduction(24_200_000)).toBe(320_000);
+  });
+
+  it('returns 160,000 for 24,500,001–25,000,000', () => {
+    expect(nationalBasicDeduction(24_700_000)).toBe(160_000);
+  });
+
+  it('returns 0 for net income > 25,000,000', () => {
+    expect(nationalBasicDeduction(30_000_000)).toBe(0);
+  });
+});
+
+describe('residentBasicDeduction', () => {
+  it('returns 430,000 for net income ≤ 24,000,000', () => {
+    expect(residentBasicDeduction(4_360_000)).toBe(430_000);
+    expect(residentBasicDeduction(24_000_000)).toBe(430_000);
+  });
+
+  it('returns 290,000 for 24,000,001–24,500,000', () => {
+    expect(residentBasicDeduction(24_200_000)).toBe(290_000);
+  });
+
+  it('returns 150,000 for 24,500,001–25,000,000', () => {
+    expect(residentBasicDeduction(24_700_000)).toBe(150_000);
+  });
+
+  it('returns 0 for net income > 25,000,000', () => {
+    expect(residentBasicDeduction(30_000_000)).toBe(0);
   });
 });

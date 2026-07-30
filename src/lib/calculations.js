@@ -12,8 +12,19 @@ export function employmentIncomeDeduction(gross) {
   if (gross <= 8_500_000) return Math.round(gross * 0.1  + 1_100_000);
   return 1_950_000;
 }
-export function nationalBasicDeduction(netIncomeForBasic) { /* TODO */ }
-export function residentBasicDeduction(netIncomeForBasic) { /* TODO */ }
+export function nationalBasicDeduction(netIncomeForBasic) {
+  if (netIncomeForBasic <= 24_000_000) return 480_000;
+  if (netIncomeForBasic <= 24_500_000) return 320_000;
+  if (netIncomeForBasic <= 25_000_000) return 160_000;
+  return 0;
+}
+
+export function residentBasicDeduction(netIncomeForBasic) {
+  if (netIncomeForBasic <= 24_000_000) return 430_000;
+  if (netIncomeForBasic <= 24_500_000) return 290_000;
+  if (netIncomeForBasic <= 25_000_000) return 150_000;
+  return 0;
+}
 export function nationalIncomeTax(taxable) { /* TODO */ }
 export function simulateNisa(monthly, annualReturnPct, years) { /* TODO */ }
 export function quotaUsageThisYear(monthly) { /* TODO */ }
