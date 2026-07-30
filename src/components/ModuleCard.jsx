@@ -1,4 +1,4 @@
-export default function ModuleCard({ sealChar, moduleNum, title, subtitle, children }) {
+export default function ModuleCard({ sealChar, moduleNum, title, subtitle, children, hideBadge = false }) {
   return (
     <div className="bg-card border border-line border-t-[3px] border-t-indigo px-8 py-7 relative">
       {/* Hanko seal */}
@@ -19,10 +19,11 @@ export default function ModuleCard({ sealChar, moduleNum, title, subtitle, child
       {/* Context fields */}
       {children}
 
-      {/* Coming soon badge */}
-      <div className="mt-6 inline-flex items-center gap-1.5 bg-jade-pale text-jade text-[11px] font-bold tracking-[0.1em] uppercase px-2.5 py-1 border border-jade">
-        ⟳ coming soon
-      </div>
+      {!hideBadge && (
+        <div className="mt-6 inline-flex items-center gap-1.5 bg-jade-pale text-jade text-[11px] font-bold tracking-[0.1em] uppercase px-2.5 py-1 border border-jade">
+          ⟳ coming soon
+        </div>
+      )}
     </div>
   );
 }
