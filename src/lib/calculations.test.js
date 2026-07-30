@@ -4,6 +4,9 @@ import {
   employmentIncomeDeduction,
   nationalBasicDeduction,
   residentBasicDeduction,
+  spousalDeduction,
+  dependentDeduction,
+  floorTo1000,
 } from './calculations';
 
 describe('socialInsurance', () => {
@@ -91,5 +94,38 @@ describe('residentBasicDeduction', () => {
 
   it('returns 0 for net income > 25,000,000', () => {
     expect(residentBasicDeduction(30_000_000)).toBe(0);
+  });
+});
+
+describe('spousalDeduction', () => {
+  it('returns national 380,000 and resident 330,000 for spouse', () => {
+    expect(spousalDeduction('spouse')).toEqual({ national: 380_000, resident: 330_000 });
+  });
+
+  it('returns all zeros for single', () => {
+    expect(spousalDeduction('single')).toEqual({ national: 0, resident: 0 });
+  });
+});
+
+describe('dependentDeduction', () => {
+  it('returns all zeros for 0 dependents', () => {
+    expect(dependentDeduction(0)).toEqual({ national: 0, resident: 0 });
+  });
+
+  it('returns 380,000 national and 330,000 resident per dependent', () => {
+    expect(dependentDeduction(1)).toEqual({ national: 380_000, resident: 330_000 });
+    expect(dependentDeduction(2)).toEqual({ national: 760_000, resident: 660_000 });
+  });
+});
+
+describe('floorTo1000', () => {
+  it('floors to the nearest 1,000', () => {
+    expect(floorTo1000(2_998_999)).toBe(2_998_000);
+    expect(floorTo1000(2_998_000)).toBe(2_998_000);
+    expect(floorTo1000(2_998_001)).toBe(2_998_000);
+  });
+
+  it('returns 0 for 0', () => {
+    expect(floorTo1000(0)).toBe(0);
   });
 });
