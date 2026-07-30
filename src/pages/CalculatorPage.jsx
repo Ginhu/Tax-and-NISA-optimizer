@@ -55,6 +55,15 @@ export default function CalculatorPage() {
               className={`${inputCls} pl-6`}
             />
           </div>
+          <input
+            type="range"
+            min="0"
+            max="30000000"
+            step="100000"
+            value={state.gross}
+            onChange={e => set('gross', Number(e.target.value))}
+            className="w-full mt-2 accent-indigo"
+          />
         </div>
 
         {/* Marital status */}
@@ -88,19 +97,6 @@ export default function CalculatorPage() {
           />
         </div>
 
-        {/* Employment type */}
-        <div>
-          <label className="block font-body text-[10px] font-bold tracking-[0.14em] uppercase text-ink-faint mb-1">
-            {t.fields.empType}
-          </label>
-          <select
-            value={state.empType}
-            onChange={e => set('empType', e.target.value)}
-            className="w-full px-2 py-1.5 font-body text-sm text-ink bg-paper border border-line focus:outline-none focus:border-indigo"
-          >
-            <option value="employee">{t.empTypeValues.employee}</option>
-          </select>
-        </div>
 
       </div>
 
