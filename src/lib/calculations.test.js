@@ -7,6 +7,7 @@ import {
   spousalDeduction,
   dependentDeduction,
   floorTo1000,
+  nationalIncomeTax,
 } from './calculations';
 
 describe('socialInsurance', () => {
@@ -127,5 +128,30 @@ describe('floorTo1000', () => {
 
   it('returns 0 for 0', () => {
     expect(floorTo1000(0)).toBe(0);
+  });
+});
+
+describe('nationalIncomeTax', () => {
+  it('5% bracket: taxable 1,000,000 → 50,000', () => {
+    expect(nationalIncomeTax(1_000_000)).toBe(50_000);
+  });
+
+  it('10% bracket: taxable 2,998,000 → 202,300', () => {
+    // 2,998,000 * 0.10 - 97,500 = 299,800 - 97,500 = 202,300
+    expect(nationalIncomeTax(2_998_000)).toBe(202_300);
+  });
+
+  it('20% bracket: taxable 5,000,000 → 572,500', () => {
+    // 5,000,000 * 0.20 - 427,500 = 1,000,000 - 427,500 = 572,500
+    expect(nationalIncomeTax(5_000_000)).toBe(572_500);
+  });
+
+  it('23% bracket: taxable 9,000,000 → 1,434,000', () => {
+    // 9,000,000 * 0.23 - 636,000 = 2,070,000 - 636,000 = 1,434,000
+    expect(nationalIncomeTax(9_000_000)).toBe(1_434_000);
+  });
+
+  it('returns 0 for taxable income of 0', () => {
+    expect(nationalIncomeTax(0)).toBe(0);
   });
 });

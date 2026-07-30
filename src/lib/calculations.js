@@ -42,6 +42,20 @@ export function floorTo1000(n) {
   return Math.floor(n / 1_000) * 1_000;
 }
 
-export function nationalIncomeTax(taxable) { /* TODO */ }
+const NAT_BRACKETS = [
+  { max: 1_950_000,  rate: 0.05, deduction: 0 },
+  { max: 3_300_000,  rate: 0.10, deduction: 97_500 },
+  { max: 6_950_000,  rate: 0.20, deduction: 427_500 },
+  { max: 9_000_000,  rate: 0.23, deduction: 636_000 },
+  { max: 18_000_000, rate: 0.33, deduction: 1_536_000 },
+  { max: 40_000_000, rate: 0.40, deduction: 2_796_000 },
+  { max: Infinity,   rate: 0.45, deduction: 4_796_000 },
+];
+
+// Simplification: does not add the 2.1% reconstruction surtax on top of national income tax.
+export function nationalIncomeTax(taxable) {
+  const bracket = NAT_BRACKETS.find(b => taxable <= b.max);
+  return Math.round(taxable * bracket.rate - bracket.deduction);
+}
 export function simulateNisa(monthly, annualReturnPct, years) { /* TODO */ }
 export function quotaUsageThisYear(monthly) { /* TODO */ }
