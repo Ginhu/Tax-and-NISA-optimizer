@@ -57,5 +57,15 @@ export function nationalIncomeTax(taxable) {
   const bracket = NAT_BRACKETS.find(b => taxable <= b.max);
   return Math.round(taxable * bracket.rate - bracket.deduction);
 }
+// Simplification: flat 10% (6% municipal + 4% prefectural). Omits the ~¥5,000 per-capita levy.
+// Treats resident tax as same-year income (real system uses prior-year income — intentional for simulation).
+export function residentTax(residentTaxableIncome) {
+  return Math.round(residentTaxableIncome * 0.10);
+}
+
+export function takeHomePay(gross, socialInsuranceTotal, nationalTax, residentTaxAmt) {
+  return gross - socialInsuranceTotal - nationalTax - residentTaxAmt;
+}
+
 export function simulateNisa(monthly, annualReturnPct, years) { /* TODO */ }
 export function quotaUsageThisYear(monthly) { /* TODO */ }

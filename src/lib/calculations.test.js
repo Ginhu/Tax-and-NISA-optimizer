@@ -8,6 +8,8 @@ import {
   dependentDeduction,
   floorTo1000,
   nationalIncomeTax,
+  residentTax,
+  takeHomePay,
 } from './calculations';
 
 describe('socialInsurance', () => {
@@ -153,5 +155,23 @@ describe('nationalIncomeTax', () => {
 
   it('returns 0 for taxable income of 0', () => {
     expect(nationalIncomeTax(0)).toBe(0);
+  });
+});
+
+describe('residentTax', () => {
+  it('applies flat 10% rate', () => {
+    // 3,048,000 * 0.10 = 304,800
+    expect(residentTax(3_048_000)).toBe(304_800);
+  });
+
+  it('returns 0 for 0 taxable', () => {
+    expect(residentTax(0)).toBe(0);
+  });
+});
+
+describe('takeHomePay', () => {
+  it('subtracts SI total, national tax, and resident tax from gross', () => {
+    // 6,000,000 - 882,000 - 202,300 - 304,800 = 4,610,900
+    expect(takeHomePay(6_000_000, 882_000, 202_300, 304_800)).toBe(4_610_900);
   });
 });
