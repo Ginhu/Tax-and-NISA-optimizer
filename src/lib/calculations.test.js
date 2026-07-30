@@ -10,6 +10,7 @@ import {
   nationalIncomeTax,
   residentTax,
   takeHomePay,
+  computeIncomeTax,
 } from './calculations';
 
 describe('socialInsurance', () => {
@@ -173,5 +174,42 @@ describe('takeHomePay', () => {
   it('subtracts SI total, national tax, and resident tax from gross', () => {
     // 6,000,000 - 882,000 - 202,300 - 304,800 = 4,610,900
     expect(takeHomePay(6_000_000, 882_000, 202_300, 304_800)).toBe(4_610_900);
+  });
+});
+
+describe('computeIncomeTax', () => {
+  it('produces correct full breakdown for ¥6,000,000, single, 0 dependents', () => {
+    const r = computeIncomeTax(6_000_000, 'single', 0);
+    expect(r.si.health).toBe(297_000);
+    expect(r.si.pension).toBe(549_000);
+    expect(r.si.employment).toBe(36_000);
+    expect(r.si.total).toBe(882_000);
+    expect(r.eid).toBe(1_640_000);
+    expect(r.empIncome).toBe(4_360_000);
+    expect(r.natBasic).toBe(480_000);
+    expect(r.resBasic).toBe(430_000);
+    expect(r.spousal).toEqual({ national: 0, resident: 0 });
+    expect(r.dependent).toEqual({ national: 0, resident: 0 });
+    expect(r.natTaxable).toBe(2_998_000);
+    expect(r.resTaxable).toBe(3_048_000);
+    expect(r.natTax).toBe(202_300);
+    expect(r.resTax).toBe(304_800);
+    expect(r.takeHome).toBe(4_610_900);
+  });
+
+  it('applies spousal deduction when married', () => {
+    const r = computeIncomeTax(6_000_000, 'spouse', 0);
+    // national: 2,998,000 - 380,000 = 2,618,000
+    // resident: 3,048,000 - 330,000 = 2,718,000
+    expect(r.natTaxable).toBe(2_618_000);
+    expect(r.resTaxable).toBe(2_718_000);
+  });
+
+  it('applies dependent deduction for 1 dependent', () => {
+    const r = computeIncomeTax(6_000_000, 'single', 1);
+    // national: 2,998,000 - 380,000 = 2,618,000
+    // resident: 3,048,000 - 330,000 = 2,718,000
+    expect(r.natTaxable).toBe(2_618_000);
+    expect(r.resTaxable).toBe(2_718_000);
   });
 });

@@ -67,5 +67,34 @@ export function takeHomePay(gross, socialInsuranceTotal, nationalTax, residentTa
   return gross - socialInsuranceTotal - nationalTax - residentTaxAmt;
 }
 
+export function computeIncomeTax(gross, marital, dependents) {
+  const si        = socialInsurance(gross);
+  const eid       = employmentIncomeDeduction(gross);
+  const empIncome = gross - eid;
+  const natBasic  = nationalBasicDeduction(empIncome);
+  const resBasic  = residentBasicDeduction(empIncome);
+  const spousal   = spousalDeduction(marital);
+  const dependent = dependentDeduction(dependents);
+
+  const natTaxable = Math.max(0, floorTo1000(
+    empIncome - si.total - natBasic - spousal.national - dependent.national
+  ));
+  const resTaxable = Math.max(0, floorTo1000(
+    empIncome - si.total - resBasic - spousal.resident - dependent.resident
+  ));
+
+  const natTax = nationalIncomeTax(natTaxable);
+  const resTax = residentTax(resTaxable);
+  const home   = takeHomePay(gross, si.total, natTax, resTax);
+
+  return {
+    si, eid, empIncome,
+    natBasic, resBasic, spousal, dependent,
+    natTaxable, resTaxable,
+    natTax, resTax,
+    takeHome: home,
+  };
+}
+
 export function simulateNisa(monthly, annualReturnPct, years) { /* TODO */ }
 export function quotaUsageThisYear(monthly) { /* TODO */ }
