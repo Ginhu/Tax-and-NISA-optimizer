@@ -33,8 +33,8 @@ export default function CalculatorPage() {
   const set = (field, value) => dispatch({ type: 'SET_FIELD', field, value });
   const r = computeIncomeTax(state.gross, state.marital, state.dependents);
 
-  const fmtGross = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  const parseGross = s => Number(s.replace(/\./g, '')) || 0;
+  const fmtGross = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  const parseGross = s => Number(s.replace(/,/g, '')) || 0;
 
   return (
     <ModuleCard sealChar="計" moduleNum={1} title={m.title} subtitle={m.subtitle} hideBadge>
