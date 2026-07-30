@@ -33,6 +33,9 @@ export default function CalculatorPage() {
   const set = (field, value) => dispatch({ type: 'SET_FIELD', field, value });
   const r = computeIncomeTax(state.gross, state.marital, state.dependents);
 
+  const fmtGross = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const parseGross = s => Number(s.replace(/\./g, '')) || 0;
+
   return (
     <ModuleCard sealChar="計" moduleNum={1} title={m.title} subtitle={m.subtitle} hideBadge>
 
@@ -47,11 +50,10 @@ export default function CalculatorPage() {
           <div className="relative">
             <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-sm text-ink-soft select-none">¥</span>
             <input
-              type="number"
-              min="0"
-              step="100000"
-              value={state.gross}
-              onChange={e => set('gross', Number(e.target.value))}
+              type="text"
+              inputMode="numeric"
+              value={fmtGross(state.gross)}
+              onChange={e => set('gross', parseGross(e.target.value))}
               className={`${inputCls} pl-6`}
             />
           </div>
