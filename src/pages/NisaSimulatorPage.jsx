@@ -27,8 +27,15 @@ export default function NisaSimulatorPage() {
 
   const chartData = simulateNisa(nisaMonthly, nisaReturn, nisaYears);
   const quota = quotaUsageThisYear(nisaMonthly);
-  const final = chartData[chartData.length - 1] ?? { nisaBalance: 0, taxableBalance: 0, taxableGains: 0 };
-  const taxSaving = Math.round(final.taxableGains * TAXABLE_GAINS_TAX);
+  const final = chartData[chartData.length - 1] ?? {
+    nisaBalance: 0, taxableBalance: 0,
+    totalContributed: 0, nisaContributed: 0, taxableContributed: 0,
+    nisaGains: 0, taxableGains: 0,
+  };
+
+  const nisaTaxSaving = Math.round(final.nisaGains * TAXABLE_GAINS_TAX);
+  const taxOwed      = Math.round(final.taxableGains * TAXABLE_GAINS_TAX);
+  const hasOverflow  = final.taxableContributed > 0;
 
   return (
     <ModuleCard sealChar="資" moduleNum={3} title={m.title} subtitle={m.subtitle} hideBadge>
@@ -52,12 +59,16 @@ export default function NisaSimulatorPage() {
           <input
             type="range"
             min="0"
-            max="150000"
+            max="300000"
             step="1000"
             value={nisaMonthly}
             onChange={e => set('nisaMonthly', Number(e.target.value))}
             className="w-full accent-indigo"
           />
+          <div className="flex justify-between font-mono text-[10px] text-ink-faint">
+            <span>¥0</span>
+            <span>¥300,000</span>
+          </div>
         </div>
 
         {/* Annual Return */}
@@ -118,7 +129,7 @@ export default function NisaSimulatorPage() {
             ¥{fmtComma(quota.annual)} / ¥3,600,000
           </span>
         </div>
-        <div className="w-full h-2 bg-line rounded-none overflow-hidden">
+        <div className="w-full h-2 bg-line overflow-hidden">
           <div
             className={`h-full transition-all ${quota.overLimit ? 'bg-hanko' : 'bg-indigo'}`}
             style={{ width: `${quota.pct * 100}%` }}
@@ -142,10 +153,12 @@ export default function NisaSimulatorPage() {
               <span className="inline-block w-3 h-3 bg-[#243a56] opacity-80" />
               {n.nisaLine}
             </span>
-            <span className="flex items-center gap-1 font-body text-[11px] text-ink-soft">
-              <span className="inline-block w-3 h-3 bg-[#c4963a] opacity-80" />
-              {n.taxableLine}
-            </span>
+            {hasOverflow && (
+              <span className="flex items-center gap-1 font-body text-[11px] text-ink-soft">
+                <span className="inline-block w-3 h-3 bg-[#c4963a] opacity-80" />
+                {n.taxableLine}
+              </span>
+            )}
           </div>
         </div>
         <ResponsiveContainer width="100%" height={220}>
@@ -166,21 +179,29 @@ export default function NisaSimulatorPage() {
               fillOpacity={0.15}
               strokeWidth={2}
             />
-            <Area
-              type="monotone"
-              dataKey="taxableBalance"
-              name="Taxable"
-              stroke="#c4963a"
-              fill="#c4963a"
-              fillOpacity={0.15}
-              strokeWidth={2}
-            />
+            {hasOverflow && (
+              <Area
+                type="monotone"
+                dataKey="taxableBalance"
+                name="Taxable"
+                stroke="#c4963a"
+                fill="#c4963a"
+                fillOpacity={0.15}
+                strokeWidth={2}
+              />
+            )}
           </AreaChart>
         </ResponsiveContainer>
       </div>
 
       {/* ── Summary stats ── */}
-      <div className="grid grid-cols-3 gap-3 mb-5">
+      <div className="grid grid-cols-3 gap-3 mb-3">
+        <div className="border border-line p-3">
+          <p className="font-body text-[10px] font-bold tracking-[0.14em] uppercase text-ink-faint mb-1">
+            {n.totalInvested} · Total Invested
+          </p>
+          <p className="font-mono text-sm font-bold text-ink">{fmtYen(final.totalContributed)}</p>
+        </div>
         <div className="border border-line p-3">
           <p className="font-body text-[10px] font-bold tracking-[0.14em] uppercase text-ink-faint mb-1">
             {n.nisaBalance} · NISA Balance
@@ -189,18 +210,37 @@ export default function NisaSimulatorPage() {
         </div>
         <div className="border border-line p-3">
           <p className="font-body text-[10px] font-bold tracking-[0.14em] uppercase text-ink-faint mb-1">
-            {n.taxableBalance} · Taxable Balance
+            {n.nisaGains} · NISA Gains
           </p>
-          <p className="font-mono text-sm font-bold text-ink">{fmtYen(final.taxableBalance)}</p>
-        </div>
-        <div className="border border-line p-3">
-          <p className="font-body text-[10px] font-bold tracking-[0.14em] uppercase text-ink-faint mb-1">
-            {n.taxSaving} · Est. Tax Saving
-          </p>
-          <p className="font-mono text-sm font-bold text-jade">{fmtYen(taxSaving)}</p>
-          <p className="font-body text-[10px] italic text-ink-faint mt-0.5">{n.taxSavingNote}</p>
+          <p className="font-mono text-sm font-bold text-jade">{fmtYen(final.nisaGains)}</p>
         </div>
       </div>
+
+      {/* ── Overflow stats (only when lifetime cap exceeded) ── */}
+      {hasOverflow && (
+        <div className="grid grid-cols-3 gap-3 mb-3">
+          <div className="border border-line p-3">
+            <p className="font-body text-[10px] font-bold tracking-[0.14em] uppercase text-ink-faint mb-1">
+              {n.taxableBalance} · Taxable Balance
+            </p>
+            <p className="font-mono text-sm font-bold text-ink">{fmtYen(final.taxableBalance)}</p>
+            <p className="font-body text-[10px] italic text-hanko mt-0.5">{n.lifetimeCapHit}</p>
+          </div>
+          <div className="border border-line p-3">
+            <p className="font-body text-[10px] font-bold tracking-[0.14em] uppercase text-ink-faint mb-1">
+              {n.taxableGains} · Taxable Gains
+            </p>
+            <p className="font-mono text-sm font-bold text-ink">{fmtYen(final.taxableGains)}</p>
+          </div>
+          <div className="border border-line p-3">
+            <p className="font-body text-[10px] font-bold tracking-[0.14em] uppercase text-ink-faint mb-1">
+              {n.taxOwed} · Est. Tax Owed
+            </p>
+            <p className="font-mono text-sm font-bold text-hanko">{fmtYen(taxOwed)}</p>
+            <p className="font-body text-[10px] italic text-ink-faint mt-0.5">{n.taxSavingNote}</p>
+          </div>
+        </div>
+      )}
 
       {/* ── NISA advantage bar ── */}
       <div className="border-t-2 border-indigo -mx-8 px-8 pt-5 pb-2">
@@ -208,7 +248,10 @@ export default function NisaSimulatorPage() {
           {n.advantage} · NISA Advantage
         </p>
         <p className="font-mono text-3xl font-bold tracking-tight text-jade">
-          {fmtYen(taxSaving)}
+          {fmtYen(nisaTaxSaving)}
+        </p>
+        <p className="font-body text-[10px] italic text-ink-faint mt-0.5">
+          {n.taxSavingNote}
         </p>
       </div>
 
