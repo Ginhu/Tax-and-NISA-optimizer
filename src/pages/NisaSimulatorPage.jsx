@@ -1,22 +1,217 @@
-import ModuleCard, { FieldRow } from '../components/ModuleCard';
+import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from 'recharts';
+import ModuleCard, { LedgerRow, SectionLabel } from '../components/ModuleCard';
 import { useCalculator } from '../context/CalculatorContext';
 import { translations } from '../lib/translations';
 import { fmtYen } from '../lib/format';
+import {
+  simulateNisa,
+  quotaUsageThisYear,
+  TAXABLE_GAINS_TAX,
+} from '../lib/calculations';
+
+const inputCls =
+  'w-full px-2 py-1.5 font-mono text-sm text-ink bg-paper border border-line focus:outline-none focus:border-indigo';
+
+const fmtComma = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const parseComma = s => Number(s.replace(/,/g, '')) || 0;
 
 export default function NisaSimulatorPage() {
-  const { state } = useCalculator();
+  const { state, dispatch } = useCalculator();
   const t = translations[state.lang];
+  const n = t.nisa;
   const m = t.modules.nisa;
 
+  const set = (field, value) => dispatch({ type: 'SET_FIELD', field, value });
+
+  const { nisaMonthly, nisaReturn, nisaYears } = state;
+
+  const chartData = simulateNisa(nisaMonthly, nisaReturn, nisaYears);
+  const quota = quotaUsageThisYear(nisaMonthly);
+  const final = chartData[chartData.length - 1] ?? { nisaBalance: 0, taxableBalance: 0, taxableGains: 0 };
+  const taxSaving = Math.round(final.taxableGains * TAXABLE_GAINS_TAX);
+
   return (
-    <ModuleCard sealChar="資" moduleNum={3} title={m.title} subtitle={m.subtitle}>
-      <FieldRow
-        fields={[
-          { label: t.fields.nisaMonthly, value: fmtYen(state.nisaMonthly) },
-          { label: t.fields.nisaReturn,  value: `${state.nisaReturn}${t.pct}` },
-          { label: t.fields.nisaYears,   value: `${state.nisaYears}${t.years}` },
-        ]}
-      />
+    <ModuleCard sealChar="資" moduleNum={3} title={m.title} subtitle={m.subtitle} hideBadge>
+
+      {/* ── Inputs ── */}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 mb-5">
+
+        {/* Monthly */}
+        <div>
+          <SectionLabel label={`${n.monthly} · Monthly`} />
+          <div className="relative mb-1">
+            <span className="absolute left-2.5 top-1/2 -translate-y-1/2 font-mono text-sm text-ink-soft select-none">¥</span>
+            <input
+              type="text"
+              inputMode="numeric"
+              value={fmtComma(nisaMonthly)}
+              onChange={e => set('nisaMonthly', parseComma(e.target.value))}
+              className={`${inputCls} pl-6`}
+            />
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="150000"
+            step="1000"
+            value={nisaMonthly}
+            onChange={e => set('nisaMonthly', Number(e.target.value))}
+            className="w-full accent-indigo"
+          />
+        </div>
+
+        {/* Annual Return */}
+        <div>
+          <SectionLabel label={`${n.return} · Annual Return`} />
+          <div className="relative mb-1">
+            <input
+              type="text"
+              inputMode="numeric"
+              value={nisaReturn}
+              onChange={e => set('nisaReturn', parseFloat(e.target.value) || 0)}
+              className={`${inputCls} pr-6`}
+            />
+            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-sm text-ink-soft select-none">%</span>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="15"
+            step="0.1"
+            value={nisaReturn}
+            onChange={e => set('nisaReturn', Number(e.target.value))}
+            className="w-full accent-indigo"
+          />
+        </div>
+
+        {/* Years */}
+        <div>
+          <SectionLabel label={`${n.years} · Years`} />
+          <input
+            type="number"
+            min="1"
+            max="40"
+            step="1"
+            value={nisaYears}
+            onChange={e => set('nisaYears', Number(e.target.value))}
+            className={`${inputCls} mb-1`}
+          />
+          <input
+            type="range"
+            min="1"
+            max="40"
+            step="1"
+            value={nisaYears}
+            onChange={e => set('nisaYears', Number(e.target.value))}
+            className="w-full accent-indigo"
+          />
+        </div>
+      </div>
+
+      {/* ── Quota bar ── */}
+      <div className="mb-6">
+        <div className="flex items-center justify-between mb-1">
+          <p className="font-body text-[10px] font-bold tracking-[0.18em] uppercase text-ink-faint">
+            {n.quotaSection} · Annual Quota
+          </p>
+          <span className="font-mono text-[11px] text-ink-soft">
+            ¥{fmtComma(quota.annual)} / ¥3,600,000
+          </span>
+        </div>
+        <div className="w-full h-2 bg-line rounded-none overflow-hidden">
+          <div
+            className={`h-full transition-all ${quota.overLimit ? 'bg-hanko' : 'bg-indigo'}`}
+            style={{ width: `${quota.pct * 100}%` }}
+          />
+        </div>
+        {quota.overLimit && (
+          <p className="font-body text-[11px] font-bold text-hanko mt-1">
+            ⚠ {n.quotaOver} · over limit
+          </p>
+        )}
+      </div>
+
+      {/* ── Chart ── */}
+      <div className="mb-6">
+        <div className="flex items-center justify-between mb-2">
+          <p className="font-body text-[10px] font-bold tracking-[0.18em] uppercase text-ink-faint">
+            {n.chartSection} · Growth Projection
+          </p>
+          <div className="flex items-center gap-4">
+            <span className="flex items-center gap-1 font-body text-[11px] text-ink-soft">
+              <span className="inline-block w-3 h-3 bg-[#243a56] opacity-80" />
+              {n.nisaLine}
+            </span>
+            <span className="flex items-center gap-1 font-body text-[11px] text-ink-soft">
+              <span className="inline-block w-3 h-3 bg-[#c4963a] opacity-80" />
+              {n.taxableLine}
+            </span>
+          </div>
+        </div>
+        <ResponsiveContainer width="100%" height={220}>
+          <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+            <XAxis dataKey="year" tick={{ fontFamily: 'JetBrains Mono', fontSize: 11 }} />
+            <YAxis
+              tickFormatter={v => `¥${(v / 1_000_000).toFixed(0)}M`}
+              tick={{ fontFamily: 'JetBrains Mono', fontSize: 11 }}
+              width={48}
+            />
+            <Tooltip formatter={(v, name) => [fmtYen(v), name]} />
+            <Area
+              type="monotone"
+              dataKey="nisaBalance"
+              name="NISA"
+              stroke="#243a56"
+              fill="#243a56"
+              fillOpacity={0.15}
+              strokeWidth={2}
+            />
+            <Area
+              type="monotone"
+              dataKey="taxableBalance"
+              name="Taxable"
+              stroke="#c4963a"
+              fill="#c4963a"
+              fillOpacity={0.15}
+              strokeWidth={2}
+            />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* ── Summary stats ── */}
+      <div className="grid grid-cols-3 gap-3 mb-5">
+        <div className="border border-line p-3">
+          <p className="font-body text-[10px] font-bold tracking-[0.14em] uppercase text-ink-faint mb-1">
+            {n.nisaBalance} · NISA Balance
+          </p>
+          <p className="font-mono text-sm font-bold text-jade">{fmtYen(final.nisaBalance)}</p>
+        </div>
+        <div className="border border-line p-3">
+          <p className="font-body text-[10px] font-bold tracking-[0.14em] uppercase text-ink-faint mb-1">
+            {n.taxableBalance} · Taxable Balance
+          </p>
+          <p className="font-mono text-sm font-bold text-ink">{fmtYen(final.taxableBalance)}</p>
+        </div>
+        <div className="border border-line p-3">
+          <p className="font-body text-[10px] font-bold tracking-[0.14em] uppercase text-ink-faint mb-1">
+            {n.taxSaving} · Est. Tax Saving
+          </p>
+          <p className="font-mono text-sm font-bold text-jade">{fmtYen(taxSaving)}</p>
+          <p className="font-body text-[10px] italic text-ink-faint mt-0.5">{n.taxSavingNote}</p>
+        </div>
+      </div>
+
+      {/* ── NISA advantage bar ── */}
+      <div className="border-t-2 border-indigo -mx-8 px-8 pt-5 pb-2">
+        <p className="font-body text-[10px] font-bold tracking-[0.18em] uppercase text-indigo mb-1">
+          {n.advantage} · NISA Advantage
+        </p>
+        <p className="font-mono text-3xl font-bold tracking-tight text-jade">
+          {fmtYen(taxSaving)}
+        </p>
+      </div>
+
     </ModuleCard>
   );
 }
