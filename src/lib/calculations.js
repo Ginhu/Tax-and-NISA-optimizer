@@ -128,5 +128,18 @@ export function furusatoBreakdown(donation, cap, computedIncome) {
   }
 }
 
+export const TAXABLE_GAINS_TAX = 0.20315; // 20% national + 0.315% reconstruction surtax on gains
+
+const NISA_ANNUAL_LIMIT = 3_600_000; // 2024+ new NISA annual contribution limit
+
+export function quotaUsageThisYear(monthly) {
+  const annual = monthly * 12;
+  return {
+    annual,
+    limit: NISA_ANNUAL_LIMIT,
+    pct: Math.min(annual / NISA_ANNUAL_LIMIT, 1),
+    overLimit: annual > NISA_ANNUAL_LIMIT,
+  };
+}
+
 export function simulateNisa(monthly, annualReturnPct, years) { /* TODO */ }
-export function quotaUsageThisYear(monthly) { /* TODO */ }

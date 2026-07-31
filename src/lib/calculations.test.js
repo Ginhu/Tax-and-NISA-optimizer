@@ -13,6 +13,8 @@ import {
   computeIncomeTax,
   furusatoCap,
   furusatoBreakdown,
+  quotaUsageThisYear,
+  TAXABLE_GAINS_TAX,
 } from './calculations';
 
 describe('socialInsurance', () => {
@@ -271,5 +273,48 @@ describe('furusatoBreakdown', () => {
     expect(r.giftReturnValue).toBe(0);
     expect(r.netCost).toBe(2_000);
     expect(r.effectiveSaving).toBe(-2_000);
+  });
+});
+
+describe('TAXABLE_GAINS_TAX', () => {
+  it('equals 0.20315', () => {
+    expect(TAXABLE_GAINS_TAX).toBe(0.20315);
+  });
+});
+
+describe('quotaUsageThisYear', () => {
+  it('computes annual as monthly × 12', () => {
+    expect(quotaUsageThisYear(50_000).annual).toBe(600_000);
+  });
+
+  it('limit is always 3,600,000', () => {
+    expect(quotaUsageThisYear(100_000).limit).toBe(3_600_000);
+  });
+
+  it('pct is annual / limit when under limit', () => {
+    const r = quotaUsageThisYear(150_000);
+    // 1,800,000 / 3,600,000 = 0.5
+    expect(r.pct).toBe(0.5);
+    expect(r.overLimit).toBe(false);
+  });
+
+  it('pct is clamped at 1.0 and overLimit is true when over limit', () => {
+    const r = quotaUsageThisYear(300_001);
+    expect(r.pct).toBe(1);
+    expect(r.overLimit).toBe(true);
+  });
+
+  it('overLimit is false when exactly at limit', () => {
+    const r = quotaUsageThisYear(300_000);
+    expect(r.annual).toBe(3_600_000);
+    expect(r.pct).toBe(1);
+    expect(r.overLimit).toBe(false);
+  });
+
+  it('returns zero pct for zero monthly', () => {
+    const r = quotaUsageThisYear(0);
+    expect(r.annual).toBe(0);
+    expect(r.pct).toBe(0);
+    expect(r.overLimit).toBe(false);
   });
 });
