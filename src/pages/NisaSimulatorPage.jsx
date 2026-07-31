@@ -60,7 +60,7 @@ export default function NisaSimulatorPage() {
             type="range"
             min="0"
             max="300000"
-            step="1000"
+            step="5000"
             value={nisaMonthly}
             onChange={e => set('nisaMonthly', Number(e.target.value))}
             className="w-full accent-indigo"
