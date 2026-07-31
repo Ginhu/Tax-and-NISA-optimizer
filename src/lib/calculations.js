@@ -105,5 +105,28 @@ export function furusatoCap(computedIncome) {
   return Math.round(resTax * 0.20 / (0.90 - marginalRate * 1.021) + 2000);
 }
 
+// Gift-return rate fixed at 30% (legal maximum). Actual municipality returns vary.
+export function furusatoBreakdown(donation, cap, computedIncome) {
+  const { natTaxable } = computedIncome;
+  const bracket = NAT_BRACKETS.find(b => natTaxable <= b.max);
+  const marginalRate = bracket.rate;
+  const withinCap = donation <= cap;
+  const giftReturnValue = Math.round(donation * 0.30);
+
+  if (withinCap) {
+    const incomeTaxReduction = Math.round((donation - 2000) * marginalRate * 1.021);
+    const residentTaxReduction = (donation - 2000) - incomeTaxReduction;
+    const netCost = 2000;
+    const effectiveSaving = giftReturnValue - netCost;
+    return { withinCap, incomeTaxReduction, residentTaxReduction, netCost, giftReturnValue, effectiveSaving };
+  } else {
+    const incomeTaxReduction = Math.round((cap - 2000) * marginalRate * 1.021);
+    const residentTaxReduction = (cap - 2000) - incomeTaxReduction;
+    const netCost = donation - cap + 2000;
+    const effectiveSaving = giftReturnValue - netCost;
+    return { withinCap, incomeTaxReduction, residentTaxReduction, netCost, giftReturnValue, effectiveSaving };
+  }
+}
+
 export function simulateNisa(monthly, annualReturnPct, years) { /* TODO */ }
 export function quotaUsageThisYear(monthly) { /* TODO */ }

@@ -12,6 +12,7 @@ import {
   takeHomePay,
   computeIncomeTax,
   furusatoCap,
+  furusatoBreakdown,
 } from './calculations';
 
 describe('socialInsurance', () => {
@@ -230,5 +231,45 @@ describe('furusatoCap', () => {
 
   it('returns a value greater than 2000 for positive resident tax', () => {
     expect(furusatoCap(income6M)).toBeGreaterThan(2000);
+  });
+});
+
+describe('furusatoBreakdown', () => {
+  const income6M = computeIncomeTax(6_000_000, 'single', 0);
+  const cap = furusatoCap(income6M); // 78_401
+
+  it('within cap: donation=50,000 produces correct breakdown', () => {
+    const r = furusatoBreakdown(50_000, cap, income6M);
+    expect(r.withinCap).toBe(true);
+    expect(r.incomeTaxReduction).toBe(4_901);
+    expect(r.residentTaxReduction).toBe(43_099);
+    expect(r.netCost).toBe(2_000);
+    expect(r.giftReturnValue).toBe(15_000);
+    expect(r.effectiveSaving).toBe(13_000);
+  });
+
+  it('over cap: donation=100,000 produces correct breakdown', () => {
+    const r = furusatoBreakdown(100_000, cap, income6M);
+    expect(r.withinCap).toBe(false);
+    // (78401 - 2000) * 0.10 * 1.021 = 76401 * 0.1021 = 7800.54 → 7801
+    expect(r.incomeTaxReduction).toBe(7_801);
+    expect(r.residentTaxReduction).toBe(68_600);
+    expect(r.netCost).toBe(23_599);
+    expect(r.giftReturnValue).toBe(30_000);
+    expect(r.effectiveSaving).toBe(6_401);
+  });
+
+  it('donation exactly at cap is within cap', () => {
+    const r = furusatoBreakdown(cap, cap, income6M);
+    expect(r.withinCap).toBe(true);
+    expect(r.netCost).toBe(2_000);
+  });
+
+  it('zero donation: withinCap=true, giftReturnValue=0, effectiveSaving=−2000', () => {
+    const r = furusatoBreakdown(0, cap, income6M);
+    expect(r.withinCap).toBe(true);
+    expect(r.giftReturnValue).toBe(0);
+    expect(r.netCost).toBe(2_000);
+    expect(r.effectiveSaving).toBe(-2_000);
   });
 });
