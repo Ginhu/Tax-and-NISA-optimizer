@@ -142,4 +142,25 @@ export function quotaUsageThisYear(monthly) {
   };
 }
 
-export function simulateNisa(monthly, annualReturnPct, years) { /* TODO */ }
+export function simulateNisa(monthly, annualReturnPct, years) {
+  const monthlyRate = annualReturnPct / 100 / 12;
+  const results = [];
+  let balance = 0;
+  let totalContributed = 0;
+
+  for (let year = 1; year <= years; year++) {
+    for (let month = 0; month < 12; month++) {
+      balance = (balance + monthly) * (1 + monthlyRate);
+      totalContributed += monthly;
+    }
+    const rounded = Math.round(balance);
+    results.push({
+      year,
+      nisaBalance: rounded,
+      taxableBalance: rounded,
+      taxableGains: rounded - totalContributed,
+    });
+  }
+
+  return results;
+}

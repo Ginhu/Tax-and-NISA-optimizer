@@ -15,6 +15,7 @@ import {
   furusatoBreakdown,
   quotaUsageThisYear,
   TAXABLE_GAINS_TAX,
+  simulateNisa,
 } from './calculations';
 
 describe('socialInsurance', () => {
@@ -316,5 +317,60 @@ describe('quotaUsageThisYear', () => {
     expect(r.annual).toBe(0);
     expect(r.pct).toBe(0);
     expect(r.overLimit).toBe(false);
+  });
+});
+
+describe('simulateNisa', () => {
+  it('returns array of length equal to years', () => {
+    expect(simulateNisa(50_000, 5, 10).length).toBe(10);
+    expect(simulateNisa(50_000, 5, 1).length).toBe(1);
+  });
+
+  it('each element has year, nisaBalance, taxableBalance, taxableGains', () => {
+    const r = simulateNisa(10_000, 0, 1);
+    expect(r[0]).toHaveProperty('year', 1);
+    expect(r[0]).toHaveProperty('nisaBalance');
+    expect(r[0]).toHaveProperty('taxableBalance');
+    expect(r[0]).toHaveProperty('taxableGains');
+  });
+
+  it('year field is 1-indexed', () => {
+    const r = simulateNisa(50_000, 5, 3);
+    expect(r[0].year).toBe(1);
+    expect(r[1].year).toBe(2);
+    expect(r[2].year).toBe(3);
+  });
+
+  it('at 0% return: balance = monthly × 12 per year, gains = 0', () => {
+    const r = simulateNisa(10_000, 0, 2);
+    expect(r[0].nisaBalance).toBe(120_000);
+    expect(r[0].taxableGains).toBe(0);
+    expect(r[1].nisaBalance).toBe(240_000);
+    expect(r[1].taxableGains).toBe(0);
+  });
+
+  it('nisaBalance equals taxableBalance (same gross formula, both accounts)', () => {
+    const r = simulateNisa(50_000, 5, 5);
+    r.forEach(d => expect(d.nisaBalance).toBe(d.taxableBalance));
+  });
+
+  it('at 12% annual return: year-1 balance = 128,093 and gains = 8,093', () => {
+    // monthly rate = 1%; FV annuity-due = 10000 × 1.01 × ((1.01^12 - 1) / 0.01) = 128,093.28
+    const r = simulateNisa(10_000, 12, 1);
+    expect(r[0].nisaBalance).toBe(128_093);
+    expect(r[0].taxableGains).toBe(8_093);
+  });
+
+  it('balance grows year over year with positive return', () => {
+    const r = simulateNisa(50_000, 5, 5);
+    for (let i = 1; i < r.length; i++) {
+      expect(r[i].nisaBalance).toBeGreaterThan(r[i - 1].nisaBalance);
+    }
+  });
+
+  it('taxableGains = nisaBalance - total contributed', () => {
+    const r = simulateNisa(10_000, 12, 1);
+    // total contributed = 10,000 × 12 = 120,000
+    expect(r[0].taxableGains).toBe(r[0].nisaBalance - 120_000);
   });
 });
