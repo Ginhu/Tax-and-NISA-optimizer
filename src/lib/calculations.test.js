@@ -11,6 +11,7 @@ import {
   residentTax,
   takeHomePay,
   computeIncomeTax,
+  furusatoCap,
 } from './calculations';
 
 describe('socialInsurance', () => {
@@ -211,5 +212,23 @@ describe('computeIncomeTax', () => {
     // resident: 3,048,000 - 330,000 = 2,718,000
     expect(r.natTaxable).toBe(2_618_000);
     expect(r.resTaxable).toBe(2_718_000);
+  });
+});
+
+describe('furusatoCap', () => {
+  const income6M = computeIncomeTax(6_000_000, 'single', 0);
+
+  it('computes cap for ¥6M single income (natTaxable=2,998,000 → 10% bracket)', () => {
+    // resTax=304,800; marginalRate=0.10
+    // 304800 * 0.20 / (0.90 - 0.10 * 1.021) + 2000 = 60960 / 0.7979 + 2000 ≈ 78401
+    expect(furusatoCap(income6M)).toBe(78_401);
+  });
+
+  it('returns a whole yen integer', () => {
+    expect(Number.isInteger(furusatoCap(income6M))).toBe(true);
+  });
+
+  it('returns a value greater than 2000 for positive resident tax', () => {
+    expect(furusatoCap(income6M)).toBeGreaterThan(2000);
   });
 });

@@ -96,5 +96,14 @@ export function computeIncomeTax(gross, marital, dependents) {
   };
 }
 
+export function furusatoCap(computedIncome) {
+  const { natTaxable, resTax } = computedIncome;
+  // Cap formula includes 1.021 reconstruction surtax factor (standard JP practice for cap
+  // calculation), even though Module 1 omits the surtax from the actual national income tax amount.
+  const bracket = NAT_BRACKETS.find(b => natTaxable <= b.max);
+  const marginalRate = bracket.rate;
+  return Math.round(resTax * 0.20 / (0.90 - marginalRate * 1.021) + 2000);
+}
+
 export function simulateNisa(monthly, annualReturnPct, years) { /* TODO */ }
 export function quotaUsageThisYear(monthly) { /* TODO */ }
