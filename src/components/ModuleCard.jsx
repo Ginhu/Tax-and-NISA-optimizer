@@ -42,3 +42,20 @@ export function FieldRow({ fields }) {
     </div>
   );
 }
+
+export function LedgerRow({ label, value, subdued = false, danger = false }) {
+  return (
+    <div className={`flex items-baseline justify-between py-2 border-b border-line-soft ${subdued ? 'opacity-60' : ''}`}>
+      <span className="font-body text-[12px] tracking-wide text-ink-soft">{label}</span>
+      <span className={`font-mono text-sm ${danger ? 'text-hanko font-bold' : 'text-ink'}`}>{value}</span>
+    </div>
+  );
+}
+
+export function SectionLabel({ label }) {
+  return (
+    <p className="font-body text-[10px] font-bold tracking-[0.18em] uppercase text-ink-faint mt-5 mb-1">
+      {label}
+    </p>
+  );
+}

@@ -1,25 +1,8 @@
-import ModuleCard from '../components/ModuleCard';
+import ModuleCard, { LedgerRow, SectionLabel } from '../components/ModuleCard';
 import { useCalculator } from '../context/CalculatorContext';
 import { translations } from '../lib/translations';
 import { fmtYen } from '../lib/format';
 import { computeIncomeTax } from '../lib/calculations';
-
-function LedgerRow({ label, value, subdued = false }) {
-  return (
-    <div className={`flex items-baseline justify-between py-2 border-b border-line-soft ${subdued ? 'opacity-60' : ''}`}>
-      <span className="font-body text-[12px] tracking-wide text-ink-soft">{label}</span>
-      <span className="font-mono text-sm text-ink">{value}</span>
-    </div>
-  );
-}
-
-function SectionLabel({ label }) {
-  return (
-    <p className="font-body text-[10px] font-bold tracking-[0.18em] uppercase text-ink-faint mt-5 mb-1">
-      {label}
-    </p>
-  );
-}
 
 const inputCls =
   'w-full px-2 py-1.5 font-mono text-sm text-ink bg-paper border border-line focus:outline-none focus:border-indigo';
