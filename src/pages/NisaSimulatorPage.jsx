@@ -13,8 +13,6 @@ import {
   NISA_LIFETIME_LIMIT,
 } from '../lib/calculations';
 
-const POST_CAP_YEARS = 40;
-
 const inputCls =
   'w-full px-2 py-1.5 font-mono text-sm text-ink bg-paper border border-line focus:outline-none focus:border-indigo';
 
@@ -29,12 +27,12 @@ export default function NisaSimulatorPage() {
 
   const set = (field, value) => dispatch({ type: 'SET_FIELD', field, value });
 
-  const { nisaMonthly, nisaReturn } = state;
+  const { nisaMonthly, nisaReturn, nisaYears } = state;
 
-  // Phase 1: months to fill ¥18M cap; Phase 2: 40 more years of compounding
+  // Phase 1: months to fill ¥18M cap; Phase 2: nisaYears more years of compounding
   const totalMonths   = nisaMonthly > 0 ? Math.ceil(NISA_LIFETIME_LIMIT / nisaMonthly) : 0;
   const yearsToFill   = nisaMonthly > 0 ? Math.ceil(totalMonths / 12) : 0;
-  const yearsForSim   = nisaMonthly > 0 ? yearsToFill + POST_CAP_YEARS : POST_CAP_YEARS;
+  const yearsForSim   = nisaMonthly > 0 ? yearsToFill + nisaYears : nisaYears;
   const displayYears  = Math.floor(totalMonths / 12);
   const displayMonths = totalMonths % 12;
 
@@ -50,7 +48,7 @@ export default function NisaSimulatorPage() {
     <ModuleCard sealChar="資" moduleNum={3} title={m.title} subtitle={m.subtitle} hideBadge>
 
       {/* ── Inputs ── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 mb-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 mb-5">
 
         {/* Monthly */}
         <div>
@@ -102,6 +100,36 @@ export default function NisaSimulatorPage() {
             onChange={e => set('nisaReturn', Number(e.target.value))}
             className="w-full accent-indigo"
           />
+        </div>
+
+        {/* Post-cap growth years */}
+        <div>
+          <SectionLabel label={`${n.postCapYears} · Post-cap Growth`} />
+          <div className="relative mb-1">
+            <input
+              type="number"
+              min="0"
+              max="50"
+              step="1"
+              value={nisaYears}
+              onChange={e => set('nisaYears', Math.min(50, Math.max(0, Number(e.target.value))))}
+              className={`${inputCls} pr-8`}
+            />
+            <span className="absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-sm text-ink-soft select-none">{t.years}</span>
+          </div>
+          <input
+            type="range"
+            min="0"
+            max="50"
+            step="1"
+            value={nisaYears}
+            onChange={e => set('nisaYears', Number(e.target.value))}
+            className="w-full accent-indigo"
+          />
+          <div className="flex justify-between font-mono text-[10px] text-ink-faint">
+            <span>0{t.years}</span>
+            <span>50{t.years}</span>
+          </div>
         </div>
       </div>
 
@@ -194,7 +222,7 @@ export default function NisaSimulatorPage() {
             </AreaChart>
           </ResponsiveContainer>
           <p className="font-body text-[10px] text-ink-faint text-right mt-1">
-            満額後 {POST_CAP_YEARS}年間の運用継続 · {POST_CAP_YEARS} years post-cap compounding
+            満額後 {nisaYears}年間の運用継続 · {nisaYears} years post-cap compounding
           </p>
         </div>
       ) : (
