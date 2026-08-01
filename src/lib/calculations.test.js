@@ -19,6 +19,7 @@ import {
   simulateNisa,
 } from './calculations';
 
+
 describe('socialInsurance', () => {
   it('computes health, pension, employment, total for ¥6,000,000', () => {
     const r = socialInsurance(6_000_000);
@@ -337,12 +338,9 @@ describe('simulateNisa', () => {
     const r = simulateNisa(10_000, 0, 1);
     expect(r[0]).toHaveProperty('year', 1);
     expect(r[0]).toHaveProperty('nisaBalance');
-    expect(r[0]).toHaveProperty('taxableBalance');
     expect(r[0]).toHaveProperty('totalContributed');
-    expect(r[0]).toHaveProperty('nisaContributed');
-    expect(r[0]).toHaveProperty('taxableContributed');
     expect(r[0]).toHaveProperty('nisaGains');
-    expect(r[0]).toHaveProperty('taxableGains');
+    expect(r[0]).toHaveProperty('capReached');
   });
 
   it('year field is 1-indexed', () => {
@@ -372,39 +370,44 @@ describe('simulateNisa', () => {
     const r = simulateNisa(10_000, 12, 1);
     expect(r[0].nisaBalance).toBe(128_093);
     expect(r[0].nisaGains).toBe(8_093);
-    expect(r[0].taxableBalance).toBe(0);
-    expect(r[0].taxableGains).toBe(0);
   });
 
-  it('nisaGains = nisaBalance - nisaContributed', () => {
+  it('nisaGains = nisaBalance - totalContributed when under cap', () => {
     const r = simulateNisa(10_000, 12, 1);
-    expect(r[0].nisaGains).toBe(r[0].nisaBalance - r[0].nisaContributed);
+    expect(r[0].nisaGains).toBe(r[0].nisaBalance - r[0].totalContributed);
   });
 
   it('balance grows year over year with positive return', () => {
-    const r = simulateNisa(50_000, 5, 5);
+    const r = simulateNisa(50_000, 5, 45);
     for (let i = 1; i < r.length; i++) {
       expect(r[i].nisaBalance).toBeGreaterThan(r[i - 1].nisaBalance);
     }
   });
 
-  it('overflow to taxable starts once NISA lifetime cap of ¥18M is hit', () => {
-    // 300k/month × 60 months = ¥18M exactly, so overflow begins at month 61 (year 6)
-    const r = simulateNisa(300_000, 0, 6);
-    // Year 5: exactly at cap, no overflow yet
-    expect(r[4].nisaContributed).toBe(18_000_000);
-    expect(r[4].taxableContributed).toBe(0);
-    expect(r[4].taxableBalance).toBe(0);
-    // Year 6: 12 months of overflow at 300k each
-    expect(r[5].taxableContributed).toBe(3_600_000);
-    expect(r[5].taxableBalance).toBe(3_600_000); // 0% return, so balance = contributed
-    expect(r[5].taxableGains).toBe(0);
+  it('contributions stop at ¥18M lifetime cap; balance keeps compounding after', () => {
+    // 300k/month fills cap in exactly 60 months (5 years)
+    const r = simulateNisa(300_000, 0, 7);
+    // At 0% return: contributions stop at 18M, balance stays flat
+    expect(r[4].totalContributed).toBe(18_000_000);
+    expect(r[4].capReached).toBe(true);
+    expect(r[5].totalContributed).toBe(18_000_000); // no more contributions
+    expect(r[5].nisaBalance).toBe(18_000_000);       // flat at 0% return
   });
 
-  it('taxable gains are positive for overflow contributions with positive return', () => {
-    // 300k/month for 7 years at 5% — overflow starts in year 6
+  it('capReached is false before cap and true after', () => {
+    // 300k/month: cap hit at end of year 5
     const r = simulateNisa(300_000, 5, 7);
-    expect(r[6].taxableContributed).toBeGreaterThan(0);
-    expect(r[6].taxableGains).toBeGreaterThan(0);
+    expect(r[3].capReached).toBe(false); // year 4: 14.4M contributed
+    expect(r[4].capReached).toBe(true);  // year 5: 18M contributed
+    expect(r[5].capReached).toBe(true);  // year 6: still capped
+  });
+
+  it('balance continues growing with positive return after cap is reached', () => {
+    const r = simulateNisa(300_000, 5, 10);
+    // Year 5: cap hit; year 6-10: balance grows from compounding only
+    for (let i = 5; i < r.length; i++) {
+      expect(r[i].nisaBalance).toBeGreaterThan(r[i - 1].nisaBalance);
+      expect(r[i].totalContributed).toBe(18_000_000); // no new contributions
+    }
   });
 });

@@ -143,43 +143,30 @@ export function quotaUsageThisYear(monthly) {
   };
 }
 
-// Contributions up to NISA_LIFETIME_LIMIT go into the NISA account (tax-free growth).
-// Any monthly contribution beyond the lifetime cap overflows into a taxable account.
+// Contributions go into NISA each month until NISA_LIFETIME_LIMIT is reached.
+// After the cap, contributions stop; the balance continues compounding for the full `years` period.
 export function simulateNisa(monthly, annualReturnPct, years) {
   const monthlyRate = annualReturnPct / 100 / 12;
   const results = [];
-  let nisaBalance = 0;
-  let taxableBalance = 0;
-  let nisaContributed = 0;
-  let taxableContributed = 0;
+  let balance = 0;
+  let contributed = 0;
 
   for (let year = 1; year <= years; year++) {
     for (let month = 0; month < 12; month++) {
-      const remainingNisa = Math.max(0, NISA_LIFETIME_LIMIT - nisaContributed);
-      const nisaContrib = Math.min(monthly, remainingNisa);
-      const taxableContrib = monthly - nisaContrib;
-
-      nisaContributed += nisaContrib;
-      taxableContributed += taxableContrib;
-
-      nisaBalance = (nisaBalance + nisaContrib) * (1 + monthlyRate);
-      taxableBalance = (taxableBalance + taxableContrib) * (1 + monthlyRate);
+      const contrib = Math.min(monthly, Math.max(0, NISA_LIFETIME_LIMIT - contributed));
+      contributed += contrib;
+      balance = (balance + contrib) * (1 + monthlyRate);
     }
 
-    const nisaRnd = Math.round(nisaBalance);
-    const taxableRnd = Math.round(taxableBalance);
-    const nisaContribRnd = Math.round(nisaContributed);
-    const taxableContribRnd = Math.round(taxableContributed);
+    const balanceRnd = Math.round(balance);
+    const contributedRnd = Math.round(contributed);
 
     results.push({
       year,
-      nisaBalance: nisaRnd,
-      taxableBalance: taxableRnd,
-      totalContributed: nisaContribRnd + taxableContribRnd,
-      nisaContributed: nisaContribRnd,
-      taxableContributed: taxableContribRnd,
-      nisaGains: Math.max(0, nisaRnd - nisaContribRnd),
-      taxableGains: Math.max(0, taxableRnd - taxableContribRnd),
+      nisaBalance: balanceRnd,
+      totalContributed: contributedRnd,
+      nisaGains: Math.max(0, balanceRnd - contributedRnd),
+      capReached: contributed >= NISA_LIFETIME_LIMIT,
     });
   }
 
