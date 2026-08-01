@@ -1,5 +1,5 @@
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from 'recharts';
-import ModuleCard, { LedgerRow, SectionLabel } from '../components/ModuleCard';
+import ModuleCard, { SectionLabel } from '../components/ModuleCard';
 import { useCalculator } from '../context/CalculatorContext';
 import { translations } from '../lib/translations';
 import { fmtYen } from '../lib/format';
@@ -7,6 +7,7 @@ import {
   simulateNisa,
   quotaUsageThisYear,
   TAXABLE_GAINS_TAX,
+  NISA_LIFETIME_LIMIT,
 } from '../lib/calculations';
 
 const inputCls =
@@ -23,25 +24,31 @@ export default function NisaSimulatorPage() {
 
   const set = (field, value) => dispatch({ type: 'SET_FIELD', field, value });
 
-  const { nisaMonthly, nisaReturn, nisaYears } = state;
+  const { nisaMonthly, nisaReturn } = state;
 
-  const chartData = simulateNisa(nisaMonthly, nisaReturn, nisaYears);
-  const quota = quotaUsageThisYear(nisaMonthly);
-  const final = chartData[chartData.length - 1] ?? {
+  // Derive simulation period from monthly contribution: how many months to fill ¥18M cap
+  const totalMonths   = nisaMonthly > 0 ? Math.ceil(NISA_LIFETIME_LIMIT / nisaMonthly) : 0;
+  const yearsForSim   = nisaMonthly > 0 ? Math.ceil(totalMonths / 12) : 1;
+  const displayYears  = Math.floor(totalMonths / 12);
+  const displayMonths = totalMonths % 12;
+
+  const quota     = quotaUsageThisYear(nisaMonthly);
+  const chartData = nisaMonthly > 0 ? simulateNisa(nisaMonthly, nisaReturn, yearsForSim) : [];
+  const final     = chartData[chartData.length - 1] ?? {
     nisaBalance: 0, taxableBalance: 0,
     totalContributed: 0, nisaContributed: 0, taxableContributed: 0,
     nisaGains: 0, taxableGains: 0,
   };
 
   const nisaTaxSaving = Math.round(final.nisaGains * TAXABLE_GAINS_TAX);
-  const taxOwed      = Math.round(final.taxableGains * TAXABLE_GAINS_TAX);
-  const hasOverflow  = final.taxableContributed > 0;
+  const taxOwed       = Math.round(final.taxableGains * TAXABLE_GAINS_TAX);
+  const hasOverflow   = final.taxableContributed > 0;
 
   return (
     <ModuleCard sealChar="資" moduleNum={3} title={m.title} subtitle={m.subtitle} hideBadge>
 
       {/* ── Inputs ── */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 mb-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 mb-5">
 
         {/* Monthly */}
         <div>
@@ -94,29 +101,22 @@ export default function NisaSimulatorPage() {
             className="w-full accent-indigo"
           />
         </div>
+      </div>
 
-        {/* Years */}
-        <div>
-          <SectionLabel label={`${n.years} · Years`} />
-          <input
-            type="number"
-            min="1"
-            max="40"
-            step="1"
-            value={nisaYears}
-            onChange={e => set('nisaYears', Number(e.target.value))}
-            className={`${inputCls} mb-1`}
-          />
-          <input
-            type="range"
-            min="1"
-            max="40"
-            step="1"
-            value={nisaYears}
-            onChange={e => set('nisaYears', Number(e.target.value))}
-            className="w-full accent-indigo"
-          />
-        </div>
+      {/* ── Time to full display ── */}
+      <div className="flex items-baseline justify-between mb-5 border border-line px-4 py-3">
+        <p className="font-body text-[10px] font-bold tracking-[0.18em] uppercase text-ink-faint">
+          {n.timeToFull} · Time to full
+        </p>
+        {nisaMonthly > 0 ? (
+          <p className="font-mono text-lg font-bold text-indigo">
+            {displayYears > 0 && <span>{displayYears}{t.years} </span>}
+            {displayMonths > 0 && <span>{displayMonths}ヶ月</span>}
+            {displayYears === 0 && displayMonths === 0 && <span>—</span>}
+          </p>
+        ) : (
+          <p className="font-mono text-sm text-ink-faint">{n.noContribution}</p>
+        )}
       </div>
 
       {/* ── Quota bar ── */}
@@ -143,56 +143,62 @@ export default function NisaSimulatorPage() {
       </div>
 
       {/* ── Chart ── */}
-      <div className="mb-6">
-        <div className="flex items-center justify-between mb-2">
-          <p className="font-body text-[10px] font-bold tracking-[0.18em] uppercase text-ink-faint">
-            {n.chartSection} · Growth Projection
-          </p>
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1 font-body text-[11px] text-ink-soft">
-              <span className="inline-block w-3 h-3 bg-[#243a56] opacity-80" />
-              {n.nisaLine}
-            </span>
-            {hasOverflow && (
+      {nisaMonthly > 0 ? (
+        <div className="mb-6">
+          <div className="flex items-center justify-between mb-2">
+            <p className="font-body text-[10px] font-bold tracking-[0.18em] uppercase text-ink-faint">
+              {n.chartSection} · Growth Projection
+            </p>
+            <div className="flex items-center gap-4">
               <span className="flex items-center gap-1 font-body text-[11px] text-ink-soft">
-                <span className="inline-block w-3 h-3 bg-[#c4963a] opacity-80" />
-                {n.taxableLine}
+                <span className="inline-block w-3 h-3 bg-[#243a56] opacity-80" />
+                {n.nisaLine}
               </span>
-            )}
+              {hasOverflow && (
+                <span className="flex items-center gap-1 font-body text-[11px] text-ink-soft">
+                  <span className="inline-block w-3 h-3 bg-[#c4963a] opacity-80" />
+                  {n.taxableLine}
+                </span>
+              )}
+            </div>
           </div>
-        </div>
-        <ResponsiveContainer width="100%" height={220}>
-          <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
-            <XAxis dataKey="year" tick={{ fontFamily: 'JetBrains Mono', fontSize: 11 }} />
-            <YAxis
-              tickFormatter={v => `¥${(v / 1_000_000).toFixed(0)}M`}
-              tick={{ fontFamily: 'JetBrains Mono', fontSize: 11 }}
-              width={48}
-            />
-            <Tooltip formatter={(v, name) => [fmtYen(v), name]} />
-            <Area
-              type="monotone"
-              dataKey="nisaBalance"
-              name="NISA"
-              stroke="#243a56"
-              fill="#243a56"
-              fillOpacity={0.15}
-              strokeWidth={2}
-            />
-            {hasOverflow && (
+          <ResponsiveContainer width="100%" height={220}>
+            <AreaChart data={chartData} margin={{ top: 4, right: 4, left: 0, bottom: 0 }}>
+              <XAxis dataKey="year" tick={{ fontFamily: 'JetBrains Mono', fontSize: 11 }} />
+              <YAxis
+                tickFormatter={v => `¥${(v / 1_000_000).toFixed(0)}M`}
+                tick={{ fontFamily: 'JetBrains Mono', fontSize: 11 }}
+                width={48}
+              />
+              <Tooltip formatter={(v, name) => [fmtYen(v), name]} />
               <Area
                 type="monotone"
-                dataKey="taxableBalance"
-                name="Taxable"
-                stroke="#c4963a"
-                fill="#c4963a"
+                dataKey="nisaBalance"
+                name="NISA"
+                stroke="#243a56"
+                fill="#243a56"
                 fillOpacity={0.15}
                 strokeWidth={2}
               />
-            )}
-          </AreaChart>
-        </ResponsiveContainer>
-      </div>
+              {hasOverflow && (
+                <Area
+                  type="monotone"
+                  dataKey="taxableBalance"
+                  name="Taxable"
+                  stroke="#c4963a"
+                  fill="#c4963a"
+                  fillOpacity={0.15}
+                  strokeWidth={2}
+                />
+              )}
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+      ) : (
+        <div className="flex items-center justify-center h-[220px] mb-6 border border-line">
+          <p className="font-body text-sm text-ink-faint">{n.noContribution}</p>
+        </div>
+      )}
 
       {/* ── Summary stats ── */}
       <div className="grid grid-cols-3 gap-3 mb-3">
@@ -216,7 +222,7 @@ export default function NisaSimulatorPage() {
         </div>
       </div>
 
-      {/* ── Overflow stats (only when lifetime cap exceeded) ── */}
+      {/* ── Overflow stats (only when lifetime cap exceeded mid-year rounding) ── */}
       {hasOverflow && (
         <div className="grid grid-cols-3 gap-3 mb-3">
           <div className="border border-line p-3">
