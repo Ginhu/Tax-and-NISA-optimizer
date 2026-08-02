@@ -107,6 +107,10 @@ export function furusatoCap(computedIncome) {
 
 // Gift-return rate fixed at 30% (legal maximum). Actual municipality returns vary.
 export function furusatoBreakdown(donation, cap, computedIncome) {
+  if (donation <= 0) {
+    return { withinCap: true, incomeTaxReduction: 0, residentTaxReduction: 0, netCost: 0, giftReturnValue: 0, effectiveSaving: 0 };
+  }
+
   const { natTaxable } = computedIncome;
   const bracket = NAT_BRACKETS.find(b => natTaxable <= b.max);
   const marginalRate = bracket.rate;

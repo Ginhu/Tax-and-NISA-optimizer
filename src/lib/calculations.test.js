@@ -270,12 +270,14 @@ describe('furusatoBreakdown', () => {
     expect(r.netCost).toBe(2_000);
   });
 
-  it('zero donation: withinCap=true, giftReturnValue=0, effectiveSaving=−2000', () => {
+  it('zero donation: all fields are zero (no furusato participation)', () => {
     const r = furusatoBreakdown(0, cap, income6M);
     expect(r.withinCap).toBe(true);
+    expect(r.incomeTaxReduction).toBe(0);
+    expect(r.residentTaxReduction).toBe(0);
+    expect(r.netCost).toBe(0);
     expect(r.giftReturnValue).toBe(0);
-    expect(r.netCost).toBe(2_000);
-    expect(r.effectiveSaving).toBe(-2_000);
+    expect(r.effectiveSaving).toBe(0);
   });
 });
 
