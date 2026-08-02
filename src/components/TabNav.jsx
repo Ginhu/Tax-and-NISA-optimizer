@@ -14,14 +14,16 @@ function LangToggle({ lang, onToggle }) {
     <button
       onClick={onToggle}
       className="flex border border-white/30 overflow-hidden"
-      aria-label="Toggle language"
+      aria-label="Cycle language"
     >
-      <span className={`text-[10px] font-bold tracking-wide px-2 py-[3px] transition-colors ${lang === 'jp' ? 'bg-white/15 text-white' : 'text-white/45'}`}>
-        JP
-      </span>
-      <span className={`text-[10px] font-bold tracking-wide px-2 py-[3px] transition-colors ${lang === 'en' ? 'bg-white/15 text-white' : 'text-white/45'}`}>
-        EN
-      </span>
+      {['jp', 'en', 'pt'].map((code) => (
+        <span
+          key={code}
+          className={`text-[10px] font-bold tracking-wide px-2 py-[3px] transition-colors ${lang === code ? 'bg-white/15 text-white' : 'text-white/45'}`}
+        >
+          {code.toUpperCase()}
+        </span>
+      ))}
     </button>
   );
 }
@@ -31,7 +33,8 @@ export default function TabNav() {
   const t = translations[state.lang];
 
   function toggleLang() {
-    dispatch({ type: 'SET_LANG', lang: state.lang === 'jp' ? 'en' : 'jp' });
+    const cycle = { jp: 'en', en: 'pt', pt: 'jp' };
+    dispatch({ type: 'SET_LANG', lang: cycle[state.lang] });
   }
 
   return (
