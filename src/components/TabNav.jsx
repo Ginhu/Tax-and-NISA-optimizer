@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom';
+import { useState, useRef, useEffect } from 'react';
 import { useCalculator } from '../context/CalculatorContext';
 import { translations } from '../lib/translations';
 
@@ -9,22 +10,63 @@ const tabs = [
   { to: '/dashboard',      key: 'dashboard',  icon: '📊' },
 ];
 
-function LangToggle({ lang, onToggle }) {
+const LANGS = [
+  { code: 'jp', label: '日本語', sub: 'Japanese' },
+  { code: 'en', label: 'English', sub: 'English' },
+  { code: 'pt', label: 'Português', sub: 'Portuguese' },
+];
+
+function LangDropdown({ lang, onSelect }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleClick(e) {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    }
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, [open]);
+
   return (
-    <button
-      onClick={onToggle}
-      className="flex border border-white/30 overflow-hidden"
-      aria-label="Cycle language"
-    >
-      {['jp', 'en', 'pt'].map((code) => (
-        <span
-          key={code}
-          className={`text-[10px] font-bold tracking-wide px-2 py-[3px] transition-colors ${lang === code ? 'bg-white/15 text-white' : 'text-white/45'}`}
+    <div ref={ref} className="relative">
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="flex items-center gap-[5px] border border-white/30 px-2 py-[3px] hover:border-white/55 transition-colors"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label="Select language"
+      >
+        <span className="text-[10px] font-bold tracking-wide text-white">{lang.toUpperCase()}</span>
+        <span className={`text-[8px] text-white/50 transition-transform ${open ? 'rotate-180' : ''}`}>▼</span>
+      </button>
+
+      {open && (
+        <div
+          role="listbox"
+          className="absolute right-0 top-full mt-[6px] bg-indigo border border-white/20 shadow-lg z-50 min-w-[130px]"
         >
-          {code.toUpperCase()}
-        </span>
-      ))}
-    </button>
+          {LANGS.map(({ code, label, sub }) => (
+            <button
+              key={code}
+              role="option"
+              aria-selected={lang === code}
+              onClick={() => { onSelect(code); setOpen(false); }}
+              className={[
+                'w-full text-left px-3 py-[7px] flex items-center justify-between gap-3',
+                'transition-colors hover:bg-white/10',
+                lang === code ? 'bg-white/10' : '',
+              ].join(' ')}
+            >
+              <span className="font-body text-[12px] text-white">{label}</span>
+              <span className="font-mono text-[9px] text-white/40 tracking-wide">{code.toUpperCase()}</span>
+              {lang === code && <span className="text-hanko text-[10px] leading-none">●</span>}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -32,9 +74,8 @@ export default function TabNav() {
   const { state, dispatch } = useCalculator();
   const t = translations[state.lang];
 
-  function toggleLang() {
-    const cycle = { jp: 'en', en: 'pt', pt: 'jp' };
-    dispatch({ type: 'SET_LANG', lang: cycle[state.lang] });
+  function setLang(lang) {
+    dispatch({ type: 'SET_LANG', lang });
   }
 
   return (
@@ -50,7 +91,7 @@ export default function TabNav() {
               Household Optimization Ledger
             </span>
           </div>
-          <LangToggle lang={state.lang} onToggle={toggleLang} />
+          <LangDropdown lang={state.lang} onSelect={setLang} />
         </div>
 
         {/* Double rule */}
@@ -94,7 +135,7 @@ export default function TabNav() {
           <span className="font-display font-extrabold text-[16px] tracking-[0.05em] text-white">
             家計最適化帳
           </span>
-          <LangToggle lang={state.lang} onToggle={toggleLang} />
+          <LangDropdown lang={state.lang} onSelect={setLang} />
         </div>
       </header>
 
